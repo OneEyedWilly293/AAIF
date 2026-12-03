@@ -8,3 +8,6 @@ next-env.d.ts
 # Simulated CRM store (holds personal data from emails)
 data/crm_cases.json
 .DS_Store
+
+# Python POC
+/.gaik-runtime/

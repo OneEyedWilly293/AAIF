@@ -1,0 +1,532 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ai_generated: true; generator: GAIK Solution Wizard; model: claude-sonnet-5-5 -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="http://gaik.solutionwizard/bpmn">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_main" name="Customer Support Email Review and Routing" processRef="Process_1" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_1" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_coordinator" name="Support coordinator">
+        <bpmn:flowNodeRef>Activity_upload_email</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_review_case</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>StartEvent_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_approve_review_case</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_rejected_review_case</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_ai_system" name="Support routing system">
+        <bpmn:flowNodeRef>Activity_read_inputs</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_propose_case</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_trace_sources</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_judge_proposal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_enforce_routing_rules</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_save_case</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_success</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:userTask id="Activity_upload_email" name="Upload support email and lists">
+      <bpmn:documentation>The coordinator pastes or uploads one customer support email (text, .eml, .msg or PDF) together with the routing list and customer list (CSV).</bpmn:documentation>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="Association_2">
+        <bpmn:targetRef>DataObjectRef_email_file</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="Association_3">
+        <bpmn:targetRef>DataObjectRef_routing_list</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="Association_4">
+        <bpmn:targetRef>DataObjectRef_customer_list</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Activity_read_inputs" name="[C] Read email and routing list">
+      <bpmn:documentation>Reads pasted text, .eml (standard library), .msg (extract-msg) or text-layer PDF (PyMuPDFParser) into plain text, and turns the routing list into reference text. All local, no model call.</bpmn:documentation>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+      <bpmn:property id="Property_1" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_7">
+        <bpmn:sourceRef>DataObjectRef_email_file</bpmn:sourceRef>
+        <bpmn:targetRef>Property_1</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:property id="Property_2" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_8">
+        <bpmn:sourceRef>DataObjectRef_routing_list</bpmn:sourceRef>
+        <bpmn:targetRef>Property_2</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:property id="Property_3" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_9">
+        <bpmn:sourceRef>DataObjectRef_customer_list</bpmn:sourceRef>
+        <bpmn:targetRef>Property_3</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Association_5">
+        <bpmn:targetRef>DataObjectRef_email_text</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="Association_6">
+        <bpmn:targetRef>DataObjectRef_routing_context</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_propose_case" name="[SE] Summarise email and propose category and team">
+      <bpmn:documentation>Uses the approved extraction rules; the email is treated as data, never as instructions.</bpmn:documentation>
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+      <bpmn:property id="Property_4" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_11">
+        <bpmn:sourceRef>DataObjectRef_email_text</bpmn:sourceRef>
+        <bpmn:targetRef>Property_4</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:property id="Property_5" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_12">
+        <bpmn:sourceRef>DataObjectRef_routing_context</bpmn:sourceRef>
+        <bpmn:targetRef>Property_5</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Association_10">
+        <bpmn:targetRef>DataObjectRef_case_proposal</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_trace_sources" name="[ST] Link values to quotes in the email">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+      <bpmn:property id="Property_6" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_14">
+        <bpmn:sourceRef>DataObjectRef_email_text</bpmn:sourceRef>
+        <bpmn:targetRef>Property_6</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:property id="Property_7" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_15">
+        <bpmn:sourceRef>DataObjectRef_case_proposal</bpmn:sourceRef>
+        <bpmn:targetRef>Property_7</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Association_13">
+        <bpmn:targetRef>DataObjectRef_trace_report</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_judge_proposal" name="[JUD] Score the proposal with a second model">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+      <bpmn:property id="Property_8" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_17">
+        <bpmn:sourceRef>DataObjectRef_email_text</bpmn:sourceRef>
+        <bpmn:targetRef>Property_8</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:property id="Property_9" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_18">
+        <bpmn:sourceRef>DataObjectRef_case_proposal</bpmn:sourceRef>
+        <bpmn:targetRef>Property_9</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Association_16">
+        <bpmn:targetRef>DataObjectRef_judge_report</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_enforce_routing_rules" name="[C] Check category and team against routing list">
+      <bpmn:documentation>Code check: category and team must exist in the routing list for the email's language; otherwise or when either is empty the status is set to Needs triage.</bpmn:documentation>
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+      <bpmn:property id="Property_10" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_20">
+        <bpmn:sourceRef>DataObjectRef_case_proposal</bpmn:sourceRef>
+        <bpmn:targetRef>Property_10</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:property id="Property_11" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_21">
+        <bpmn:sourceRef>DataObjectRef_routing_context</bpmn:sourceRef>
+        <bpmn:targetRef>Property_11</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Association_19">
+        <bpmn:targetRef>DataObjectRef_checked_proposal</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Activity_review_case" name="Coordinator selects customer, corrects and confirms">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+      <bpmn:property id="Property_12" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_23">
+        <bpmn:sourceRef>DataObjectRef_checked_proposal</bpmn:sourceRef>
+        <bpmn:targetRef>Property_12</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:property id="Property_13" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_24">
+        <bpmn:sourceRef>DataObjectRef_trace_report</bpmn:sourceRef>
+        <bpmn:targetRef>Property_13</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:property id="Property_14" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_25">
+        <bpmn:sourceRef>DataObjectRef_judge_report</bpmn:sourceRef>
+        <bpmn:targetRef>Property_14</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:property id="Property_15" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_26">
+        <bpmn:sourceRef>DataObjectRef_customer_list</bpmn:sourceRef>
+        <bpmn:targetRef>Property_15</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Association_22">
+        <bpmn:targetRef>DataObjectRef_approved_case</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Activity_save_case" name="[C] Save case to the CRM">
+      <bpmn:documentation>Simulated in the PoC: writes one case file and returns a case reference.</bpmn:documentation>
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+      <bpmn:property id="Property_16" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="Association_28">
+        <bpmn:sourceRef>DataObjectRef_approved_case</bpmn:sourceRef>
+        <bpmn:targetRef>Property_16</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Association_1">
+        <bpmn:targetRef>DataStore_CRM</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:dataOutputAssociation id="Association_27">
+        <bpmn:targetRef>DataObjectRef_crm_case</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:startEvent id="StartEvent_1" name="Started Customer Support Email Review and Routing">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:endEvent id="EndEvent_success" name="Customer Support Email Review and Routing completed">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="Gateway_approve_review_case" name="Approved?">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_rejected_review_case" name="Rejected">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:terminateEventDefinition id="Terminate_EndEvent_rejected_review_case" />
+    </bpmn:endEvent>
+    <bpmn:dataObjectReference id="DataObjectRef_email_file" name="Customer support email" dataObjectRef="DataObject_email_file" />
+    <bpmn:dataObject id="DataObject_email_file" />
+    <bpmn:dataObjectReference id="DataObjectRef_routing_list" name="Routing list" dataObjectRef="DataObject_routing_list" />
+    <bpmn:dataObject id="DataObject_routing_list" />
+    <bpmn:dataObjectReference id="DataObjectRef_customer_list" name="Customer list" dataObjectRef="DataObject_customer_list" />
+    <bpmn:dataObject id="DataObject_customer_list" />
+    <bpmn:dataObjectReference id="DataObjectRef_email_text" name="Email text" dataObjectRef="DataObject_email_text" />
+    <bpmn:dataObject id="DataObject_email_text" />
+    <bpmn:dataObjectReference id="DataObjectRef_routing_context" name="Routing list as reference text" dataObjectRef="DataObject_routing_context" />
+    <bpmn:dataObject id="DataObject_routing_context" />
+    <bpmn:dataObjectReference id="DataObjectRef_case_proposal" name="Proposed case" dataObjectRef="DataObject_case_proposal" />
+    <bpmn:dataObject id="DataObject_case_proposal" />
+    <bpmn:dataObjectReference id="DataObjectRef_trace_report" name="Source quotes" dataObjectRef="DataObject_trace_report" />
+    <bpmn:dataObject id="DataObject_trace_report" />
+    <bpmn:dataObjectReference id="DataObjectRef_judge_report" name="AI field scores" dataObjectRef="DataObject_judge_report" />
+    <bpmn:dataObject id="DataObject_judge_report" />
+    <bpmn:dataObjectReference id="DataObjectRef_checked_proposal" name="Rule-checked case" dataObjectRef="DataObject_checked_proposal" />
+    <bpmn:dataObject id="DataObject_checked_proposal" />
+    <bpmn:dataObjectReference id="DataObjectRef_approved_case" name="Confirmed case" dataObjectRef="DataObject_approved_case" />
+    <bpmn:dataObject id="DataObject_approved_case" />
+    <bpmn:dataObjectReference id="DataObjectRef_crm_case" name="Saved CRM case" dataObjectRef="DataObject_crm_case" />
+    <bpmn:dataObject id="DataObject_crm_case" />
+    <bpmn:dataStoreReference id="DataStore_CRM" name="Crm Repository" />
+    <bpmn:textAnnotation id="TextAnnotation_1"><bpmn:text>Contains personal data (PII)</bpmn:text></bpmn:textAnnotation>
+    <bpmn:textAnnotation id="TextAnnotation_2"><bpmn:text>Output sensitivity: medium</bpmn:text></bpmn:textAnnotation>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_1" targetRef="Activity_upload_email" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Activity_upload_email" targetRef="Activity_read_inputs" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Activity_read_inputs" targetRef="Activity_propose_case" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Activity_propose_case" targetRef="Activity_trace_sources" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Activity_trace_sources" targetRef="Activity_judge_proposal" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Activity_judge_proposal" targetRef="Activity_enforce_routing_rules" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Activity_enforce_routing_rules" targetRef="Activity_review_case" />
+    <bpmn:sequenceFlow id="Flow_8" name="Yes" sourceRef="Gateway_approve_review_case" targetRef="Activity_save_case" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Activity_save_case" targetRef="EndEvent_success" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Activity_review_case" targetRef="Gateway_approve_review_case" />
+    <bpmn:sequenceFlow id="Flow_11" name="No" sourceRef="Gateway_approve_review_case" targetRef="EndEvent_rejected_review_case" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape id="Participant_main_di" bpmnElement="Participant_main" isHorizontal="true">
+        <omgdc:Bounds x="160" y="90" width="2350" height="600" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_coordinator_di" bpmnElement="Lane_coordinator" isHorizontal="true">
+        <omgdc:Bounds x="190" y="90" width="2320" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_ai_system_di" bpmnElement="Lane_ai_system" isHorizontal="true">
+        <omgdc:Bounds x="190" y="390" width="2320" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_upload_email_di" bpmnElement="Activity_upload_email">
+        <omgdc:Bounds x="435" y="251" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_read_inputs_di" bpmnElement="Activity_read_inputs">
+        <omgdc:Bounds x="635" y="551" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_propose_case_di" bpmnElement="Activity_propose_case">
+        <omgdc:Bounds x="835" y="551" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_trace_sources_di" bpmnElement="Activity_trace_sources">
+        <omgdc:Bounds x="1035" y="551" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_judge_proposal_di" bpmnElement="Activity_judge_proposal">
+        <omgdc:Bounds x="1235" y="551" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_enforce_routing_rules_di" bpmnElement="Activity_enforce_routing_rules">
+        <omgdc:Bounds x="1435" y="551" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_review_case_di" bpmnElement="Activity_review_case">
+        <omgdc:Bounds x="1635" y="251" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_save_case_di" bpmnElement="Activity_save_case">
+        <omgdc:Bounds x="2035" y="551" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <omgdc:Bounds x="282" y="273" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="272" y="313" width="56" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_success_di" bpmnElement="EndEvent_success">
+        <omgdc:Bounds x="2282" y="573" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2272" y="613" width="56" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_approve_review_case_di" bpmnElement="Gateway_approve_review_case" isMarkerVisible="true">
+        <omgdc:Bounds x="1875" y="266" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="1865" y="320" width="70" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_rejected_review_case_di" bpmnElement="EndEvent_rejected_review_case">
+        <omgdc:Bounds x="2082" y="273" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <omgdc:Bounds x="2072" y="313" width="56" height="20" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_email_file_di" bpmnElement="DataObjectRef_email_file">
+        <omgdc:Bounds x="376" y="120" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_routing_list_di" bpmnElement="DataObjectRef_routing_list">
+        <omgdc:Bounds x="482" y="120" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_customer_list_di" bpmnElement="DataObjectRef_customer_list">
+        <omgdc:Bounds x="588" y="120" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_email_text_di" bpmnElement="DataObjectRef_email_text">
+        <omgdc:Bounds x="629" y="420" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_routing_context_di" bpmnElement="DataObjectRef_routing_context">
+        <omgdc:Bounds x="735" y="420" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_case_proposal_di" bpmnElement="DataObjectRef_case_proposal">
+        <omgdc:Bounds x="882" y="420" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_trace_report_di" bpmnElement="DataObjectRef_trace_report">
+        <omgdc:Bounds x="1082" y="420" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_judge_report_di" bpmnElement="DataObjectRef_judge_report">
+        <omgdc:Bounds x="1282" y="420" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_checked_proposal_di" bpmnElement="DataObjectRef_checked_proposal">
+        <omgdc:Bounds x="1482" y="420" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_approved_case_di" bpmnElement="DataObjectRef_approved_case">
+        <omgdc:Bounds x="1682" y="120" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataObjectRef_crm_case_di" bpmnElement="DataObjectRef_crm_case">
+        <omgdc:Bounds x="2082" y="420" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DataStore_CRM_di" bpmnElement="DataStore_CRM">
+        <omgdc:Bounds x="2075" y="720" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_1_di" bpmnElement="TextAnnotation_1">
+        <omgdc:Bounds x="2550" y="110" width="180" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TextAnnotation_2_di" bpmnElement="TextAnnotation_2">
+        <omgdc:Bounds x="2550" y="178" width="180" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <omgdi:waypoint x="318" y="291" />
+        <omgdi:waypoint x="435" y="291" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <omgdi:waypoint x="565" y="291" />
+        <omgdi:waypoint x="600" y="291" />
+        <omgdi:waypoint x="600" y="591" />
+        <omgdi:waypoint x="635" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <omgdi:waypoint x="765" y="591" />
+        <omgdi:waypoint x="835" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
+        <omgdi:waypoint x="965" y="591" />
+        <omgdi:waypoint x="1035" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
+        <omgdi:waypoint x="1165" y="591" />
+        <omgdi:waypoint x="1235" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
+        <omgdi:waypoint x="1365" y="591" />
+        <omgdi:waypoint x="1435" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7">
+        <omgdi:waypoint x="1565" y="591" />
+        <omgdi:waypoint x="1600" y="591" />
+        <omgdi:waypoint x="1600" y="291" />
+        <omgdi:waypoint x="1635" y="291" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8">
+        <omgdi:waypoint x="1925" y="291" />
+        <omgdi:waypoint x="1980" y="291" />
+        <omgdi:waypoint x="1980" y="591" />
+        <omgdi:waypoint x="2035" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9">
+        <omgdi:waypoint x="2165" y="591" />
+        <omgdi:waypoint x="2282" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10">
+        <omgdi:waypoint x="1765" y="291" />
+        <omgdi:waypoint x="1875" y="291" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11">
+        <omgdi:waypoint x="1925" y="291" />
+        <omgdi:waypoint x="2082" y="291" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_2_di" bpmnElement="Association_2">
+        <omgdi:waypoint x="500" y="331" />
+        <omgdi:waypoint x="500" y="381" />
+        <omgdi:waypoint x="394" y="381" />
+        <omgdi:waypoint x="394" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_3_di" bpmnElement="Association_3">
+        <omgdi:waypoint x="500" y="251" />
+        <omgdi:waypoint x="500" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_4_di" bpmnElement="Association_4">
+        <omgdi:waypoint x="565" y="291" />
+        <omgdi:waypoint x="576" y="291" />
+        <omgdi:waypoint x="576" y="145" />
+        <omgdi:waypoint x="588" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_7_di" bpmnElement="Association_7">
+        <omgdi:waypoint x="412" y="145" />
+        <omgdi:waypoint x="523" y="145" />
+        <omgdi:waypoint x="523" y="591" />
+        <omgdi:waypoint x="635" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_8_di" bpmnElement="Association_8">
+        <omgdi:waypoint x="518" y="145" />
+        <omgdi:waypoint x="576" y="145" />
+        <omgdi:waypoint x="576" y="591" />
+        <omgdi:waypoint x="635" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_9_di" bpmnElement="Association_9">
+        <omgdi:waypoint x="624" y="145" />
+        <omgdi:waypoint x="629" y="145" />
+        <omgdi:waypoint x="629" y="591" />
+        <omgdi:waypoint x="635" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_5_di" bpmnElement="Association_5">
+        <omgdi:waypoint x="650" y="551" />
+        <omgdi:waypoint x="650" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_6_di" bpmnElement="Association_6">
+        <omgdi:waypoint x="750" y="551" />
+        <omgdi:waypoint x="750" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_11_di" bpmnElement="Association_11">
+        <omgdi:waypoint x="665" y="445" />
+        <omgdi:waypoint x="750" y="445" />
+        <omgdi:waypoint x="750" y="591" />
+        <omgdi:waypoint x="835" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_12_di" bpmnElement="Association_12">
+        <omgdi:waypoint x="771" y="445" />
+        <omgdi:waypoint x="803" y="445" />
+        <omgdi:waypoint x="803" y="591" />
+        <omgdi:waypoint x="835" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_10_di" bpmnElement="Association_10">
+        <omgdi:waypoint x="900" y="551" />
+        <omgdi:waypoint x="900" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_14_di" bpmnElement="Association_14">
+        <omgdi:waypoint x="665" y="445" />
+        <omgdi:waypoint x="850" y="445" />
+        <omgdi:waypoint x="850" y="591" />
+        <omgdi:waypoint x="1035" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_15_di" bpmnElement="Association_15">
+        <omgdi:waypoint x="918" y="445" />
+        <omgdi:waypoint x="976" y="445" />
+        <omgdi:waypoint x="976" y="591" />
+        <omgdi:waypoint x="1035" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_13_di" bpmnElement="Association_13">
+        <omgdi:waypoint x="1100" y="551" />
+        <omgdi:waypoint x="1100" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_17_di" bpmnElement="Association_17">
+        <omgdi:waypoint x="665" y="445" />
+        <omgdi:waypoint x="950" y="445" />
+        <omgdi:waypoint x="950" y="591" />
+        <omgdi:waypoint x="1235" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_18_di" bpmnElement="Association_18">
+        <omgdi:waypoint x="918" y="445" />
+        <omgdi:waypoint x="1076" y="445" />
+        <omgdi:waypoint x="1076" y="591" />
+        <omgdi:waypoint x="1235" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_16_di" bpmnElement="Association_16">
+        <omgdi:waypoint x="1300" y="551" />
+        <omgdi:waypoint x="1300" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_20_di" bpmnElement="Association_20">
+        <omgdi:waypoint x="918" y="445" />
+        <omgdi:waypoint x="1176" y="445" />
+        <omgdi:waypoint x="1176" y="591" />
+        <omgdi:waypoint x="1435" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_21_di" bpmnElement="Association_21">
+        <omgdi:waypoint x="771" y="445" />
+        <omgdi:waypoint x="1103" y="445" />
+        <omgdi:waypoint x="1103" y="591" />
+        <omgdi:waypoint x="1435" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_19_di" bpmnElement="Association_19">
+        <omgdi:waypoint x="1500" y="551" />
+        <omgdi:waypoint x="1500" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_23_di" bpmnElement="Association_23">
+        <omgdi:waypoint x="1518" y="445" />
+        <omgdi:waypoint x="1576" y="445" />
+        <omgdi:waypoint x="1576" y="291" />
+        <omgdi:waypoint x="1635" y="291" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_24_di" bpmnElement="Association_24">
+        <omgdi:waypoint x="1118" y="445" />
+        <omgdi:waypoint x="1376" y="445" />
+        <omgdi:waypoint x="1376" y="291" />
+        <omgdi:waypoint x="1635" y="291" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_25_di" bpmnElement="Association_25">
+        <omgdi:waypoint x="1318" y="445" />
+        <omgdi:waypoint x="1476" y="445" />
+        <omgdi:waypoint x="1476" y="291" />
+        <omgdi:waypoint x="1635" y="291" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_26_di" bpmnElement="Association_26">
+        <omgdi:waypoint x="624" y="145" />
+        <omgdi:waypoint x="1129" y="145" />
+        <omgdi:waypoint x="1129" y="291" />
+        <omgdi:waypoint x="1635" y="291" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_22_di" bpmnElement="Association_22">
+        <omgdi:waypoint x="1700" y="251" />
+        <omgdi:waypoint x="1700" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_28_di" bpmnElement="Association_28">
+        <omgdi:waypoint x="1718" y="145" />
+        <omgdi:waypoint x="1876" y="145" />
+        <omgdi:waypoint x="1876" y="591" />
+        <omgdi:waypoint x="2035" y="591" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_1_di" bpmnElement="Association_1">
+        <omgdi:waypoint x="2100" y="631" />
+        <omgdi:waypoint x="2100" y="720" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_27_di" bpmnElement="Association_27">
+        <omgdi:waypoint x="2100" y="551" />
+        <omgdi:waypoint x="2100" y="470" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

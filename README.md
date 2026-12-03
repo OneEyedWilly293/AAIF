@@ -2,7 +2,7 @@
 
 Summarise incoming customer support emails and route each one to the right team.
 Built from the HappyHuggers challenge and the `support_email_routing_v1` blueprint
-(see `../HappyHuggers_Alina_Elias_Daniel/`).
+(see `HappyHuggers_Alina_Elias_Daniel/`).
 
 The coordinator uploads an email, the AI proposes a summary, category and responsible team
 from the routing list, and the coordinator picks the customer, corrects anything and confirms.

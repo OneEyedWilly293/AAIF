@@ -1,0 +1,12 @@
+{
+  "schema": "gaik.ai-generated/1",
+  "ai_generated": true,
+  "digital_source_type": "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia",
+  "generator": "GAIK Solution Wizard",
+  "generator_version": "dev",
+  "model": "claude-sonnet-5-5",
+  "content": "poc-package-deployable",
+  "session_id": "8db69463-f554-4032-95d6-1582954b675f",
+  "blueprint_version": 2,
+  "exported_at": "2026-12-03T12:40:51+00:00"
+}

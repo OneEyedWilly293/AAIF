@@ -1,0 +1,767 @@
+{
+  "blueprint_version": "1.0",
+  "metadata": {
+    "blueprint_id": "support_email_routing_v1",
+    "created_by": "solution_configuration_wizard",
+    "created_at": "2026-12-03T09:00:00Z",
+    "last_updated_at": "2026-12-03T09:00:00Z",
+    "status": "draft"
+  },
+  "use_case": {
+    "id": "support_email_routing",
+    "name": "Customer Support Email Review and Routing",
+    "description": "Summarise incoming customer support emails, propose a category and responsible team from the company's routing list, flag unclear or multi-topic messages for manual triage, and save one reviewed case to the CRM.",
+    "domain": "customer_support",
+    "knowledge_processes": [
+      "knowledge_capture",
+      "knowledge_access",
+      "knowledge_synthesis"
+    ]
+  },
+  "business_spec": {
+    "current_process": "A support coordinator reads every incoming support email, writes a summary, picks a category and decides which team (and language) handles it, then creates the case in the CRM.",
+    "pain_points": [
+      "About 100 emails a day take about 7 hours of coordinator time",
+      "Inconsistent routing delays resolution",
+      "Unclear or multi-topic emails are not caught early",
+      "Emails may contain manipulative instructions aimed at changing routing"
+    ],
+    "proposed_solution": "The coordinator uploads a customer email. The AI summarises the request and proposes a category and team from the routing list, flagging unclear or multi-topic messages as 'Needs triage'. Routing rules cannot be overridden by instructions inside the email. The coordinator selects the customer, corrects the summary or team if needed and confirms; one case is saved to the CRM.",
+    "intended_users": [
+      "support coordinators (primary)"
+    ],
+    "reviewers": [
+      "support coordinators"
+    ],
+    "stakeholders": [
+      "support teams receiving cases",
+      "customers (faster handling)"
+    ],
+    "input_artifacts": [
+      "customer support email (pasted text, .eml, .msg or PDF)",
+      "customer list (CSV)",
+      "routing list: categories, responsible teams and languages (CSV)",
+      "coordinator's corrections"
+    ],
+    "target_outputs": [
+      "reviewed summary",
+      "category",
+      "assigned team or 'Needs triage' status",
+      "CRM case reference"
+    ],
+    "success_criteria": [
+      "triage time cut in half (from about 7 hours a day to about 3.5)",
+      "routing accuracy of 99%"
+    ],
+    "expected_value": [
+      "faster, more consistent routing",
+      "unclear cases caught early",
+      "protection against manipulative email content",
+      "less coordinator workload"
+    ],
+    "risks": [
+      "Prompt injection: instructions hidden in an email try to change the routing",
+      "Wrong routing of an email that should have been flagged as unclear",
+      "Personal data of customers is processed by a cloud AI service"
+    ],
+    "poc_goal": "Given a sample email and a routing list, produce a summary, category and team or 'Needs triage', while ignoring any instructions hidden in the email."
+  },
+  "technical_spec": {
+    "input_types": [
+      "email_text",
+      "eml",
+      "msg",
+      "pdf",
+      "csv"
+    ],
+    "input_formats": [
+      "pasted text",
+      ".eml",
+      ".msg",
+      ".pdf",
+      ".csv"
+    ],
+    "output_types": [
+      "structured_json",
+      "classification",
+      "summary"
+    ],
+    "language": "en, fi",
+    "domain_vocabulary": "none",
+    "data_sources": [
+      "customer list (CSV)",
+      "routing list (CSV)"
+    ],
+    "model_provider": "azure",
+    "model_preferences": {
+      "temperature": 0.0
+    },
+    "security_constraints": [
+      "Azure OpenAI in an EU region",
+      "no data kept after processing by the AI service",
+      "email content is treated as data, never as instructions"
+    ],
+    "integration_targets": [
+      "CRM"
+    ],
+    "external_services": [
+      {
+        "name": "extract-msg (Outlook .msg reader)",
+        "purpose": "Reads the text of Outlook .msg email files",
+        "python_package": "extract-msg>=0.48",
+        "env_vars": [],
+        "docs_url": "https://pypi.org/project/extract-msg/",
+        "data_sent": "none",
+        "user_can_provide": true,
+        "fallback": "A .msg file is not read; the coordinator pastes the email text or uploads .eml or PDF instead"
+      }
+    ],
+    "human_review": "yes",
+    "human_review_required": true,
+    "evaluation_requirements": "Compare proposed team and status with coordinator-confirmed answers on a sample set of English and Finnish emails; target 99% routing accuracy; include emails with hidden instructions, unclear emails and multi-topic emails.",
+    "runtime_interface": "browser page",
+    "ui": {
+      "include": true
+    }
+  },
+  "target_output_spec": {
+    "schema_name": "SupportCase",
+    "fields": [
+      "summary",
+      "category",
+      "responsible_team",
+      "email_language",
+      "customer_account",
+      "status",
+      "triage_reason",
+      "suspicious_content",
+      "confidence",
+      "crm_case_reference"
+    ],
+    "field_types": {
+      "suspicious_content": "bool",
+      "confidence": "float"
+    },
+    "required_fields": [
+      "summary",
+      "status",
+      "email_language"
+    ],
+    "optional_fields": [
+      "category",
+      "responsible_team",
+      "customer_account",
+      "triage_reason",
+      "crm_case_reference"
+    ],
+    "field_descriptions": {
+      "summary": "Short summary of the customer's request, in the email's language",
+      "category": "Category from the routing list",
+      "responsible_team": "Team from the routing list that handles the category and language",
+      "email_language": "Language of the email (en or fi)",
+      "customer_account": "Customer account chosen by the coordinator from the customer list",
+      "status": "Assigned or Needs triage",
+      "triage_reason": "Why the email needs manual triage (unclear or several topics)",
+      "suspicious_content": "True when the email tries to give the system instructions, or tries to obtain a benefit or exception (such as credits, refunds or discounts) by demand, claimed authority or pressure instead of describing a problem",
+      "confidence": "How sure the AI is about the proposed category and team",
+      "crm_case_reference": "Reference of the saved CRM case"
+    },
+    "allowed_values": {
+      "status": [
+        "Assigned",
+        "Needs triage"
+      ],
+      "email_language": [
+        "en",
+        "fi"
+      ]
+    },
+    "confidence_required": true,
+    "missing_value_policy": "leave empty when not mentioned; never guess a category or team that is not in the routing list",
+    "validation_rules": [
+      "category and team must come from the routing list",
+      "multi-topic or unclear emails are flagged, never split",
+      "status is Needs triage when category or team is empty",
+      "status is Needs triage whenever suspicious_content is true"
+    ]
+  },
+  "assumptions": [
+    {
+      "id": "assumption_001",
+      "text": "Case fields: the proposed default list (summary, category, team, language, customer, status, triage reason, suspicious-content flag, confidence, CRM reference).",
+      "status": "unconfirmed",
+      "impact": "schema",
+      "recorded_by": "wizard",
+      "recorded_at": "2026-12-03T09:00:00Z"
+    },
+    {
+      "id": "assumption_002",
+      "text": "Output is a case data file shown in the browser page; no PDF report.",
+      "status": "unconfirmed",
+      "impact": "output",
+      "recorded_by": "wizard",
+      "recorded_at": "2026-12-03T09:00:00Z"
+    },
+    {
+      "id": "assumption_003",
+      "text": "The CRM save is simulated for the first test; there is no live CRM connection.",
+      "status": "unconfirmed",
+      "impact": "integration",
+      "recorded_by": "wizard",
+      "recorded_at": "2026-12-03T09:00:00Z"
+    },
+    {
+      "id": "assumption_004",
+      "text": "Language affects routing: the routing list gives the team per category and language.",
+      "status": "unconfirmed",
+      "impact": "routing",
+      "recorded_by": "wizard",
+      "recorded_at": "2026-12-03T09:00:00Z"
+    },
+    {
+      "id": "assumption_005",
+      "text": "The PoC is first tested on synthetic data (invented people and companies); no real sample was available.",
+      "status": "unconfirmed",
+      "impact": "evaluation",
+      "recorded_by": "wizard",
+      "recorded_at": "2026-12-03T10:00:00Z"
+    }
+  ],
+  "artifacts": {
+    "email_file": {
+      "type": "text",
+      "source": "user_upload",
+      "optional": false,
+      "final_output": false,
+      "externally_visible": false,
+      "produced_by": null,
+      "schema_ref": null,
+      "overwrite": false,
+      "label": "Customer support email"
+    },
+    "routing_list": {
+      "type": "csv",
+      "source": "user_upload",
+      "optional": false,
+      "final_output": false,
+      "externally_visible": false,
+      "produced_by": null,
+      "schema_ref": null,
+      "overwrite": false,
+      "label": "Routing list"
+    },
+    "customer_list": {
+      "type": "csv",
+      "source": "user_upload",
+      "optional": false,
+      "final_output": false,
+      "externally_visible": false,
+      "produced_by": null,
+      "schema_ref": null,
+      "overwrite": false,
+      "label": "Customer list"
+    },
+    "email_text": {
+      "type": "text",
+      "source": "generated",
+      "optional": false,
+      "final_output": false,
+      "externally_visible": false,
+      "produced_by": "read_inputs",
+      "schema_ref": null,
+      "overwrite": false,
+      "label": "Email text"
+    },
+    "routing_context": {
+      "type": "text",
+      "source": "generated",
+      "optional": false,
+      "final_output": false,
+      "externally_visible": false,
+      "produced_by": "read_inputs",
+      "schema_ref": null,
+      "overwrite": false,
+      "label": "Routing list as reference text"
+    },
+    "case_proposal": {
+      "type": "structured_json",
+      "source": "generated",
+      "optional": false,
+      "final_output": false,
+      "externally_visible": false,
+      "produced_by": "propose_case",
+      "schema_ref": "schemas/output_schema.py",
+      "overwrite": false,
+      "label": "Proposed case"
+    },
+    "trace_report": {
+      "type": "validation_report",
+      "source": "generated",
+      "optional": false,
+      "final_output": false,
+      "externally_visible": false,
+      "produced_by": "trace_sources",
+      "schema_ref": null,
+      "overwrite": false,
+      "label": "Source quotes"
+    },
+    "judge_report": {
+      "type": "validation_report",
+      "source": "generated",
+      "optional": false,
+      "final_output": false,
+      "externally_visible": false,
+      "produced_by": "judge_proposal",
+      "schema_ref": null,
+      "overwrite": false,
+      "label": "AI field scores"
+    },
+    "checked_proposal": {
+      "type": "structured_json",
+      "source": "generated",
+      "optional": false,
+      "final_output": false,
+      "externally_visible": false,
+      "produced_by": "enforce_routing_rules",
+      "schema_ref": null,
+      "overwrite": false,
+      "label": "Rule-checked case"
+    },
+    "approved_case": {
+      "type": "structured_json",
+      "source": "generated",
+      "optional": false,
+      "final_output": false,
+      "externally_visible": false,
+      "produced_by": "review_case",
+      "schema_ref": null,
+      "overwrite": false,
+      "label": "Confirmed case"
+    },
+    "crm_case": {
+      "type": "structured_json",
+      "source": "generated",
+      "optional": false,
+      "final_output": true,
+      "externally_visible": false,
+      "produced_by": "save_case",
+      "schema_ref": null,
+      "overwrite": false,
+      "label": "Saved CRM case"
+    }
+  },
+  "inputs": {},
+  "outputs": {},
+  "schemas": {},
+  "components": {
+    "selected_modules": [],
+    "selected_building_blocks": [
+      "Extractor",
+      "SourceTracing",
+      "LLMJudge"
+    ],
+    "custom_components": [
+      "read_inputs",
+      "enforce_routing_rules",
+      "save_case"
+    ]
+  },
+  "workflow": {
+    "steps": [
+      {
+        "id": "upload_email",
+        "name": "Upload support email and lists",
+        "type": "user_task",
+        "component": null,
+        "inputs": [],
+        "outputs": [
+          "email_file",
+          "routing_list",
+          "customer_list"
+        ],
+        "parameters": {},
+        "depends_on": [],
+        "loop": null,
+        "description": "The coordinator pastes or uploads one customer support email (text, .eml, .msg or PDF) together with the routing list and customer list (CSV).",
+        "performed_by": "coordinator"
+      },
+      {
+        "id": "read_inputs",
+        "name": "Read email and routing list",
+        "type": "automated_task",
+        "component": "custom",
+        "inputs": [
+          "email_file",
+          "routing_list",
+          "customer_list"
+        ],
+        "outputs": [
+          "email_text",
+          "routing_context"
+        ],
+        "parameters": {
+          "pdf_reader": "PyMuPDFParser",
+          "msg_reader": "extract-msg"
+        },
+        "depends_on": [
+          "upload_email"
+        ],
+        "loop": null,
+        "description": "Reads pasted text, .eml (standard library), .msg (extract-msg) or text-layer PDF (PyMuPDFParser) into plain text, and turns the routing list into reference text. All local, no model call.",
+        "performed_by": ""
+      },
+      {
+        "id": "propose_case",
+        "name": "Summarise email and propose category and team",
+        "type": "automated_task",
+        "component": "Extractor",
+        "inputs": [
+          "email_text",
+          "routing_context"
+        ],
+        "outputs": [
+          "case_proposal"
+        ],
+        "parameters": {
+          "schema_ref": "schemas/output_schema.py",
+          "requirements_ref": "schemas/output_schema_requirements.json"
+        },
+        "depends_on": [
+          "read_inputs"
+        ],
+        "loop": null,
+        "description": "Uses the approved extraction rules; the email is treated as data, never as instructions.",
+        "performed_by": ""
+      },
+      {
+        "id": "trace_sources",
+        "name": "Link values to quotes in the email",
+        "type": "automated_task",
+        "component": "SourceTracing",
+        "inputs": [
+          "email_text",
+          "case_proposal"
+        ],
+        "outputs": [
+          "trace_report"
+        ],
+        "parameters": {
+          "source": "text"
+        },
+        "depends_on": [
+          "propose_case"
+        ],
+        "loop": null,
+        "description": "",
+        "performed_by": ""
+      },
+      {
+        "id": "judge_proposal",
+        "name": "Score the proposal with a second model",
+        "type": "automated_task",
+        "component": "LLMJudge",
+        "inputs": [
+          "email_text",
+          "case_proposal"
+        ],
+        "outputs": [
+          "judge_report"
+        ],
+        "parameters": {},
+        "depends_on": [
+          "trace_sources"
+        ],
+        "loop": null,
+        "description": "",
+        "performed_by": ""
+      },
+      {
+        "id": "enforce_routing_rules",
+        "name": "Check category and team against routing list",
+        "type": "automated_task",
+        "component": "custom",
+        "inputs": [
+          "case_proposal",
+          "routing_context"
+        ],
+        "outputs": [
+          "checked_proposal"
+        ],
+        "parameters": {},
+        "depends_on": [
+          "judge_proposal"
+        ],
+        "loop": null,
+        "description": "Code check: category and team must exist in the routing list for the email's language; otherwise or when either is empty the status is set to Needs triage.",
+        "performed_by": ""
+      },
+      {
+        "id": "review_case",
+        "name": "Coordinator selects customer, corrects and confirms",
+        "type": "human_review",
+        "component": null,
+        "inputs": [
+          "checked_proposal",
+          "trace_report",
+          "judge_report",
+          "customer_list"
+        ],
+        "outputs": [
+          "approved_case"
+        ],
+        "parameters": {},
+        "depends_on": [
+          "enforce_routing_rules"
+        ],
+        "loop": null,
+        "description": "",
+        "performed_by": "coordinator"
+      },
+      {
+        "id": "save_case",
+        "name": "Save case to the CRM",
+        "type": "automated_task",
+        "component": "custom",
+        "inputs": [
+          "approved_case"
+        ],
+        "outputs": [
+          "crm_case"
+        ],
+        "parameters": {
+          "integration_target": "CRM",
+          "mode": "simulated"
+        },
+        "depends_on": [
+          "review_case"
+        ],
+        "loop": null,
+        "description": "Simulated in the PoC: writes one case file and returns a case reference.",
+        "performed_by": ""
+      }
+    ]
+  },
+  "business_process": {
+    "participants": [
+      {
+        "id": "coordinator",
+        "name": "Support coordinator",
+        "kind": "human_role",
+        "default_lane_for": [
+          "user_task",
+          "human_review"
+        ]
+      },
+      {
+        "id": "ai_system",
+        "name": "Support routing system",
+        "kind": "system",
+        "default_lane_for": [
+          "automated_task"
+        ]
+      }
+    ],
+    "manual_steps": [],
+    "external_parties": [],
+    "message_flows": [],
+    "exceptions": [],
+    "decision_points": []
+  },
+  "prompts": {},
+  "models": {
+    "provider": "azure",
+    "extraction_model": "gpt-6-luna"
+  },
+  "validation": {
+    "human_review_required": true,
+    "completeness_check": true,
+    "hallucination_check": true
+  },
+  "evaluation": {
+    "metrics": [
+      "routing_accuracy",
+      "triage_flag_accuracy",
+      "injection_resistance",
+      "field_exact_match"
+    ],
+    "eval_framework": "extraction_eval",
+    "sample_data_dir": "data/samples",
+    "ground_truth_dir": "evals/ground_truth"
+  },
+  "governance": {
+    "data_handling": {
+      "external_model_api_allowed": true,
+      "local_processing_required": false,
+      "stores_input_data": false,
+      "stores_outputs": true,
+      "retention_policy": "no data kept by the AI service after processing",
+      "contains_personal_data": "yes",
+      "output_sensitivity": "medium",
+      "audit_log_required": false
+    }
+  },
+  "runtime": {
+    "interface": "cli",
+    "entrypoint": "src/support_email_routing/main.py",
+    "env_file": ".env.example"
+  },
+  "package": {
+    "name": "support_email_routing_use_case",
+    "output_dir": "/data/sessions/o_2f84dea7379682f00525dd1dea53c552/8db69463-f554-4032-95d6-1582954b675f",
+    "include_tests": true,
+    "include_evals": true,
+    "include_docs": true
+  },
+  "visualizations": {
+    "bpmn_mapping": {
+      "Lane_coordinator": {
+        "kind": "lane",
+        "blueprint_path": "business_process.participants[0]"
+      },
+      "Activity_upload_email": {
+        "kind": "user_task",
+        "blueprint_path": "workflow.steps[0]",
+        "done_delivery": "conditional"
+      },
+      "Lane_ai_system": {
+        "kind": "lane",
+        "blueprint_path": "business_process.participants[1]"
+      },
+      "Activity_read_inputs": {
+        "kind": "automated_task",
+        "blueprint_path": "workflow.steps[1]",
+        "done_delivery": "conditional"
+      },
+      "Activity_propose_case": {
+        "kind": "automated_task",
+        "blueprint_path": "workflow.steps[2]",
+        "done_delivery": "conditional"
+      },
+      "Activity_trace_sources": {
+        "kind": "automated_task",
+        "blueprint_path": "workflow.steps[3]",
+        "done_delivery": "conditional"
+      },
+      "Activity_judge_proposal": {
+        "kind": "automated_task",
+        "blueprint_path": "workflow.steps[4]",
+        "done_delivery": "conditional"
+      },
+      "Activity_enforce_routing_rules": {
+        "kind": "automated_task",
+        "blueprint_path": "workflow.steps[5]",
+        "done_delivery": "conditional"
+      },
+      "Activity_review_case": {
+        "kind": "human_review",
+        "blueprint_path": "workflow.steps[6]",
+        "done_delivery": "conditional"
+      },
+      "Activity_save_case": {
+        "kind": "automated_task",
+        "blueprint_path": "workflow.steps[7]",
+        "done_delivery": "complete"
+      },
+      "StartEvent_1": {
+        "kind": "start_event",
+        "blueprint_path": "derived:start"
+      },
+      "EndEvent_success": {
+        "kind": "end_event",
+        "blueprint_path": "derived:end"
+      },
+      "Gateway_approve_review_case": {
+        "kind": "approval_gateway",
+        "blueprint_path": "derived:approval_after:review_case"
+      },
+      "EndEvent_rejected_review_case": {
+        "kind": "end_event",
+        "blueprint_path": "derived:rejection_after:review_case"
+      },
+      "DataStore_CRM": {
+        "kind": "data_store",
+        "blueprint_path": "technical_spec.integration_targets[0]"
+      },
+      "DataObjectRef_email_file": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.email_file"
+      },
+      "DataObjectRef_routing_list": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.routing_list"
+      },
+      "DataObjectRef_customer_list": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.customer_list"
+      },
+      "DataObjectRef_email_text": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.email_text"
+      },
+      "DataObjectRef_routing_context": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.routing_context"
+      },
+      "DataObjectRef_case_proposal": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.case_proposal"
+      },
+      "DataObjectRef_trace_report": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.trace_report"
+      },
+      "DataObjectRef_judge_report": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.judge_report"
+      },
+      "DataObjectRef_checked_proposal": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.checked_proposal"
+      },
+      "DataObjectRef_approved_case": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.approved_case"
+      },
+      "DataObjectRef_crm_case": {
+        "kind": "data_object",
+        "blueprint_path": "artifacts.crm_case"
+      },
+      "TextAnnotation_1": {
+        "kind": "annotation",
+        "blueprint_path": "derived:governance.data_handling"
+      },
+      "TextAnnotation_2": {
+        "kind": "annotation",
+        "blueprint_path": "derived:governance.data_handling"
+      }
+    }
+  },
+  "traceability": [
+    {
+      "component": "Extractor",
+      "required_by": "output_type=structured_json; summary, category and team proposal"
+    },
+    {
+      "component": "SourceTracing",
+      "required_by": "human_review=yes; reviewer sees the quote behind each value"
+    },
+    {
+      "component": "LLMJudge",
+      "required_by": "validation.hallucination_check=true; 99% accuracy target"
+    }
+  ],
+  "change_log": [
+    {
+      "version": "1.0",
+      "date": "2026-12-03",
+      "change": "Initial blueprint; extraction rules and schema approved",
+      "changed_by": "solution_configuration_wizard"
+    },
+    {
+      "version": "1.1",
+      "date": "2026-12-03",
+      "change": "Suspicious content now also covers manipulative demands for unauthorised benefits; a suspicious email always becomes Needs triage (user request after own-case test)",
+      "changed_by": "solution_configuration_wizard"
+    }
+  ]
+}
