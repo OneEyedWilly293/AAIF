@@ -1,0 +1,31 @@
+{
+  "name": "support-email-routing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Summarise customer support emails, propose category and team from the routing list, flag unclear cases for triage, and save one reviewed case to the CRM.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test:rules": "node --experimental-strip-types scripts/test-rules.mts"
+  },
+  "dependencies": {
+    "@kenjiuno/msgreader": "^1.29.0",
+    "mailparser": "^3.15.2",
+    "next": "^16.5.0",
+    "papaparse": "^5.7.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "unpdf": "^2.2.3"
+  },
+  "devDependencies": {
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "^22.0.0",
+    "@types/papaparse": "^5.5.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "~5.9.0"
+  }
+}
