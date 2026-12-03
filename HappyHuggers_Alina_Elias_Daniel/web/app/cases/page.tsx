@@ -6,10 +6,19 @@ export default async function CasesPage() {
   const cases = await listCases();
   return (
     <div>
-      <h1>CRM cases</h1>
-      <p className="lead">
-        Cases confirmed by a coordinator. Simulated CRM: stored in <code>data/crm_cases.json</code>.
-      </p>
+      <div className="row spread">
+        <div>
+          <h1>CRM cases</h1>
+          <p className="lead">
+            Cases confirmed by a coordinator. Simulated CRM: stored in the Excel file <code>data/crm_cases.xlsx</code>.
+          </p>
+        </div>
+        {cases.length > 0 && (
+          <a className="btn primary" href="/api/cases/export" download>
+            Download Excel
+          </a>
+        )}
+      </div>
       <div className="card">
         {cases.length === 0 ? (
           <p className="muted">

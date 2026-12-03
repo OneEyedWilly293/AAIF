@@ -1,4 +1,5 @@
 import "server-only";
+import { claudeCodeJson, findClaudeBinary } from "./claudeCode";
 import type { ProviderMode } from "./types";
 
 export interface ChatMessage {
@@ -16,8 +17,17 @@ export function getProvider(): Provider {
   const hasAzure = Boolean(process.env.AZURE_API_KEY && process.env.AZURE_ENDPOINT);
   const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
   if (forced === "demo") return { mode: "demo", model: "keyword heuristic" };
+  if (forced === "claude-code") {
+    if (!findClaudeBinary()) {
+      throw new Error("LLM_PROVIDER=claude-code but no Claude Code binary was found. Set CLAUDE_CODE_BIN in .env.local.");
+    }
+    return { mode: "claude-code", model: process.env.CLAUDE_CODE_MODEL || "subscription default" };
+  }
   if ((forced === "azure" || !forced) && hasAzure) return { mode: "azure", model: process.env.AZURE_DEPLOYMENT || "gpt-6-luna" };
   if ((forced === "openai" || !forced) && hasOpenAI) return { mode: "openai", model: process.env.OPENAI_MODEL || "gpt-6-luna" };
+  if (forced && forced !== "azure" && forced !== "openai") {
+    throw new Error(`Unknown LLM_PROVIDER=${forced}. Use azure, openai, claude-code or demo.`);
+  }
   if (forced === "azure" || forced === "openai") {
     throw new Error(`LLM_PROVIDER=${forced} but its key is not set in .env.local.`);
   }
@@ -39,6 +49,7 @@ function endpointFor(provider: Provider): { url: string; headers: Record<string,
 
 /** One chat completion that must return a JSON object. Temperature 0 as the blueprint asks. */
 export async function chatJson<T = unknown>(provider: Provider, messages: ChatMessage[]): Promise<T> {
+  if (provider.mode === "claude-code") return parseJsonObject<T>(await claudeCodeJson(messages));
   const { url, headers } = endpointFor(provider);
   const body: Record<string, unknown> = {
     messages,
@@ -72,7 +83,11 @@ export async function chatJson<T = unknown>(provider: Provider, messages: ChatMe
     throw new Error(`Model request failed (${res.status}): ${text.slice(0, 300)}`);
   }
   const data = await res.json();
-  const content: string = data?.choices?.[0]?.message?.content ?? "";
+  return parseJsonObject<T>(data?.choices?.[0]?.message?.content ?? "");
+}
+
+/** Parse the model's reply as a JSON object, tolerating a code fence or text around it. */
+export function parseJsonObject<T>(content: string): T {
   try {
     return JSON.parse(content) as T;
   } catch {

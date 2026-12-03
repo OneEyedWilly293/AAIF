@@ -95,8 +95,8 @@ button, .btn {
   border-radius: 8px; padding: 9px 16px; border: 1px solid var(--line); background: #fff; color: var(--ink);
 }
 button:hover { border-color: #c6cbe0; }
-button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-button.primary:hover { filter: brightness(1.08); }
+button.primary, .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.primary:hover, .btn.primary:hover { filter: brightness(1.08); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 button.chip { font-size: 12px; padding: 5px 10px; font-weight: 500; border-radius: 999px; }
 

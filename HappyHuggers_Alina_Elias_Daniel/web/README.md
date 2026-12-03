@@ -44,9 +44,11 @@ so the whole workflow can be clicked through offline. Add `AZURE_API_KEY` + `AZU
 
 ## Data
 
-- `data/routing_list.csv`: category, language, team, description. Recognised by a header with “category” and “team”.
-- `data/customers.csv`: the customer list the coordinator picks from.
-- `data/crm_cases.json`: the simulated CRM (created on first save, git-ignored). Replace `lib/crm.ts` with a real CRM API.
+- `../testfiles/routing_list_sample.csv`: the default routing list (category, team, language). Recognised by a header with “category” and “team”.
+- `../testfiles/customer_list_sample.csv`: the default customer list the coordinator picks from.
+- Either list can be replaced by uploading a CSV in the app; uploads are used for that session only.
+- `data/crm_cases.xlsx`: the simulated CRM as an Excel workbook, one row per saved case, newest first (created on first save, git-ignored). Replace `lib/crm.ts` with a real CRM API.
+- **Download Excel** on `/cases`, or `GET /api/cases/export`, downloads a copy of all cases as `.xlsx`.
 
 Both lists can also be replaced per session from the page (“Replace CSV”).
 

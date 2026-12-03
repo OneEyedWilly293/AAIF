@@ -6,5 +6,7 @@ next-env.d.ts
 .env
 .env.local
 # Simulated CRM store (holds personal data from emails)
-data/crm_cases.json
+data/crm_cases.xlsx
+data/crm_cases.xlsx.tmp
+data/~$*
 .DS_Store

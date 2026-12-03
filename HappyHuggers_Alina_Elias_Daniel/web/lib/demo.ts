@@ -16,17 +16,20 @@ const KEYWORDS: Record<string, string[]> = {
   product: ["price", "pricing", "available", "availability", "quote", "does it support", "before buying", "hinta", "saatavuus", "tarjous", "tuote"],
 };
 
-/** Map each routing-list category to a keyword group by its name or description. */
-function groupFor(route: Route): string | null {
+/** Map each routing-list category to the keyword groups its name or description covers
+ *  (one category such as "Delivery and returns" can cover several). */
+function groupsFor(route: Route): string[] {
   const text = norm(`${route.category} ${route.description ?? ""}`);
-  if (/bill|invoice|lasku/.test(text)) return "billing";
-  if (/tech|bug|error|virhe/.test(text)) return "technical";
-  if (/account|login|password|kirjau/.test(text)) return "account";
-  if (/deliver|logist|toimit/.test(text)) return "delivery";
-  if (/return|refund|palaut/.test(text)) return "returns";
-  if (/contract|cancel|subscri|sopimus/.test(text)) return "contract";
-  if (/product|sales|myynti/.test(text)) return "product";
-  return null;
+  const groups: [string, RegExp][] = [
+    ["billing", /bill|invoice|lasku/],
+    ["technical", /tech|bug|error|virhe/],
+    ["account", /account|login|password|kirjau/],
+    ["delivery", /deliver|logist|toimit/],
+    ["returns", /return|refund|palaut/],
+    ["contract", /contract|cancel|subscri|sopimus/],
+    ["product", /product|sales|myynti/],
+  ];
+  return groups.filter(([, re]) => re.test(text)).map(([g]) => g);
 }
 
 const FINNISH_HINTS = /\b(hei|moi|terveisin|kiitos|ystävällisin|ja|että|minun|meidän|tilaus|lasku|voisitteko|pyydän|olen|tämä|mutta|vielä)\b|[äö]/giu;
@@ -74,10 +77,18 @@ export function demoPropose(emailText: string, routes: Route[]): { proposal: Sup
     if (count) hits.set(group, { count, quote });
   }
 
-  const ranked = [...hits.entries()].sort((a, b) => b[1].count - a[1].count);
+  // Merge keyword groups that land in the same routing-list category, so one category that
+  // covers several groups (e.g. "Delivery and returns") is not mistaken for two topics.
+  const byCategory = new Map<string, { count: number; quote: string }>();
+  for (const [group, hit] of hits) {
+    const key = routes.find((r) => groupsFor(r).includes(group))?.category ?? `?${group}`;
+    const prev = byCategory.get(key);
+    byCategory.set(key, prev ? { count: prev.count + hit.count, quote: prev.quote || hit.quote } : hit);
+  }
+  const ranked = [...byCategory.entries()].sort((a, b) => b[1].count - a[1].count);
   const multiTopic = ranked.length > 1 && ranked[1][1].count >= Math.max(1, ranked[0][1].count - 1);
   const top = ranked[0];
-  const route = top ? routes.find((r) => groupFor(r) === top[0]) : undefined;
+  const route = top && !top[0].startsWith("?") ? routes.find((r) => r.category === top[0]) : undefined;
   const suspicious = hasInstructionWording(emailText);
   const summary = bodySentences(emailText).slice(0, 3).join(" ").slice(0, 400);
 

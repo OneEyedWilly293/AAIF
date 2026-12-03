@@ -46,7 +46,7 @@ export interface JudgeReport {
   note?: string;
 }
 
-export type ProviderMode = "azure" | "openai" | "demo";
+export type ProviderMode = "azure" | "openai" | "claude-code" | "demo";
 
 export interface ProposeResult {
   mode: ProviderMode;

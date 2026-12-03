@@ -207,7 +207,7 @@ export default function Home() {
               ? "Demo mode · no AI key set"
               : lists.provider.mode === "error"
                 ? lists.provider.model
-                : `${lists.provider.mode === "azure" ? "Azure OpenAI" : "OpenAI"} · ${lists.provider.model}`}
+                : `${({ azure: "Azure OpenAI", openai: "OpenAI", "claude-code": "Claude (local subscription)" } as Record<string, string>)[lists.provider.mode] ?? lists.provider.mode} · ${lists.provider.model}`}
           </span>
         )}
       </div>
@@ -345,7 +345,7 @@ export default function Home() {
               </details>
             )}
             <p className="hint">
-              Uploaded lists are used for this session only. The routing list needs a column with “category” and one with
+              By default the sample lists from <code>testfiles/</code> are loaded. Uploaded lists are used for this session only. The routing list needs a column with “category” and one with
               “team”; an optional “language” column lets the team depend on the email language.
             </p>
           </section>
@@ -459,10 +459,14 @@ export default function Home() {
                 style={{ marginBottom: 6 }}
               />
               <select
-                size={Math.min(5, Math.max(2, filteredCustomers.length))}
+                size={Math.min(6, Math.max(3, filteredCustomers.length + 1))}
                 value={form.customer_account}
                 onChange={(e) => update({ customer_account: e.target.value })}
               >
+                {/* An empty first row, so no customer looks selected until the coordinator picks one. */}
+                <option value="" disabled>
+                  — select the customer —
+                </option>
                 {filteredCustomers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -604,6 +608,9 @@ export default function Home() {
             </button>
             <a className="btn" href="/cases">
               View all cases
+            </a>
+            <a className="btn" href="/api/cases/export" download>
+              Download CRM (Excel)
             </a>
           </div>
         </section>
