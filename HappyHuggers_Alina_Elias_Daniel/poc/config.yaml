@@ -1,0 +1,43 @@
+blueprint:
+  blueprint_id: support_email_routing_v1
+  blueprint_version: '1.0'
+  blueprint_sha256: def20226440b1b0b2ec43327249941c5c56b6913f655d5457de4680c60a639b7
+provider: azure
+use_azure: true
+models:
+  transcription: gpt-4o-transcribe
+  extraction: gpt-6-luna
+  temperature: 0.0
+stages:
+  transcription:
+    model: gpt-6-luna
+    provider: azure
+  parser:
+    model: gpt-6-luna
+    provider: azure
+  extraction:
+    model: gpt-6-luna
+    provider: azure
+    timeout: 120
+  embedding:
+    model: gpt-6-luna
+    provider: azure
+  answer:
+    model: gpt-6-luna
+    provider: azure
+  judge:
+    model: gpt-6-luna
+    provider: azure
+    timeout: 120
+language: en
+governance:
+  external_model_api_allowed: true
+  local_processing_required: false
+  contains_personal_data: 'yes'
+  local_endpoints: []
+allow_provider_fallback: false
+paths:
+  sample_input: sample_input/
+  output: output/
+  schemas: schemas/
+  prompts: prompts/

@@ -1,0 +1,25 @@
+flowchart TD
+    upload_email["Upload support email and lists"]
+    read_inputs["Read email and routing list"]
+    propose_case["Summarise email and propose category and team"]
+    trace_sources["Link values to quotes in the email"]
+    judge_proposal["Score the proposal with a second model"]
+    enforce_routing_rules["Check category and team against routing list"]
+    review_case["Coordinator selects customer, corrects and confirms"]
+    save_case["Save case to the CRM"]
+    upload_email --> read_inputs
+    read_inputs --> propose_case
+    propose_case --> trace_sources
+    trace_sources --> judge_proposal
+    judge_proposal --> enforce_routing_rules
+    enforce_routing_rules --> review_case
+    review_case --> save_case
+
+    style upload_email fill:#dbeafe
+    style read_inputs fill:#f5f3ff
+    style propose_case fill:#f5f3ff
+    style trace_sources fill:#f5f3ff
+    style judge_proposal fill:#f5f3ff
+    style enforce_routing_rules fill:#f5f3ff
+    style review_case fill:#fefce8
+    style save_case fill:#dcfce7
